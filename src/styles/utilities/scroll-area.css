@@ -1,0 +1,74 @@
+article :where(.astro-code > code) {
+	scrollbar-color: var(--color-surface-1) transparent;
+	scrollbar-width: thin;
+}
+
+article :where(.astro-code > code)::-webkit-scrollbar {
+	height: var(--space-2);
+}
+
+article :where(.astro-code > code)::-webkit-scrollbar-thumb {
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-1);
+}
+
+@property --scroll-fade-start {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --scroll-fade-end {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+	article :where(table, .astro-code > code) {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			black var(--scroll-fade-start),
+			black calc(100% - var(--scroll-fade-end)),
+			transparent
+		);
+		animation: scroll-fade linear both;
+		animation-timeline: scroll(self inline);
+	}
+}
+
+@keyframes scroll-fade {
+	0% {
+		--scroll-fade-start: 0px;
+		--scroll-fade-end: var(--scroll-fade-size);
+	}
+
+	10%,
+	90% {
+		--scroll-fade-start: var(--scroll-fade-size);
+		--scroll-fade-end: var(--scroll-fade-size);
+	}
+
+	100% {
+		--scroll-fade-start: var(--scroll-fade-size);
+		--scroll-fade-end: 0px;
+	}
+}
+
+@supports not (animation-timeline: scroll()) {
+	article :where(table) {
+		background:
+			linear-gradient(to right, var(--color-bg) 50%, transparent) left,
+			linear-gradient(to left, var(--color-bg) 50%, transparent) right,
+			linear-gradient(to right, var(--color-crust), transparent) left,
+			linear-gradient(to left, var(--color-crust), transparent) right;
+		background-repeat: no-repeat;
+		background-size:
+			calc(var(--scroll-shadow-size) * 2) 100%,
+			calc(var(--scroll-shadow-size) * 2) 100%,
+			var(--scroll-shadow-size) 100%,
+			var(--scroll-shadow-size) 100%;
+		background-attachment: local, local, scroll, scroll;
+	}
+}

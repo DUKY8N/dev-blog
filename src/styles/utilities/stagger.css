@@ -1,0 +1,16 @@
+/* Content stays visible when animations are unsupported or disabled. */
+@media (prefers-reduced-motion: no-preference) {
+	.stagger > * {
+		animation: stagger-fade 400ms ease-in-out calc(var(--stagger-index, 0) * 30ms) backwards;
+	}
+}
+
+@keyframes stagger-fade {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}

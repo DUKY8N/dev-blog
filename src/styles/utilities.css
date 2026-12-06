@@ -1,3 +1,7 @@
+@import './utilities/scroll-area.css';
+@import './utilities/breakout.css';
+@import './utilities/stagger.css';
+
 .sr-only {
 	position: absolute;
 	width: 1px;
@@ -19,21 +23,4 @@
 
 .compact-title {
 	margin: 0;
-}
-
-/* Content stays visible when animations are unsupported or disabled. */
-@media (prefers-reduced-motion: no-preference) {
-	.stagger > * {
-		animation: stagger-fade 400ms ease-in-out calc(var(--stagger-index, 0) * 30ms) backwards;
-	}
-}
-
-@keyframes stagger-fade {
-	from {
-		opacity: 0;
-	}
-
-	to {
-		opacity: 1;
-	}
 }

@@ -104,6 +104,8 @@
 	--list-item-padding-left: var(--space-1-5);
 	--list-padding-left: var(--space-6);
 	--link-underline-offset: var(--space-1);
+	--scroll-fade-size: var(--space-12);
+	--scroll-shadow-size: var(--space-4);
 }
 
 @media (max-width: 640px) {
