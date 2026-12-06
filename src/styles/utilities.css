@@ -14,6 +14,7 @@
 	font-size: var(--font-size-small);
 	color: var(--color-muted);
 	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .compact-title {
