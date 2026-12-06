@@ -92,11 +92,75 @@ article :where(img, video) {
 }
 
 article :where(table) {
+	--table-fade-size: var(--space-12);
+	--table-shadow-size: var(--space-4);
+
 	font-size: var(--font-size-small);
 	display: block;
 	width: 100%;
 	overflow-x: auto;
 	border-collapse: collapse;
+}
+
+@property --table-fade-start {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --table-fade-end {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+	article :where(table) {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			black var(--table-fade-start),
+			black calc(100% - var(--table-fade-end)),
+			transparent
+		);
+		animation: table-fade linear both;
+		animation-timeline: scroll(self inline);
+	}
+}
+
+@keyframes table-fade {
+	0% {
+		--table-fade-start: 0px;
+		--table-fade-end: var(--table-fade-size);
+	}
+
+	10%,
+	90% {
+		--table-fade-start: var(--table-fade-size);
+		--table-fade-end: var(--table-fade-size);
+	}
+
+	100% {
+		--table-fade-start: var(--table-fade-size);
+		--table-fade-end: 0px;
+	}
+}
+
+@supports not (animation-timeline: scroll()) {
+	article :where(table) {
+		background:
+			linear-gradient(to right, var(--color-bg) 50%, transparent) left,
+			linear-gradient(to left, var(--color-bg) 50%, transparent) right,
+			linear-gradient(to right, var(--color-crust), transparent) left,
+			linear-gradient(to left, var(--color-crust), transparent) right;
+		background-repeat: no-repeat;
+		background-size:
+			calc(var(--table-shadow-size) * 2) 100%,
+			calc(var(--table-shadow-size) * 2) 100%,
+			var(--table-shadow-size) 100%,
+			var(--table-shadow-size) 100%;
+		background-attachment: local, local, scroll, scroll;
+	}
 }
 
 article :where(th, td) {
