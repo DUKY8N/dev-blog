@@ -23,10 +23,10 @@ const entriesBySection = await getEntriesBySection();
 			{Object.keys(sections).map((section, index) => (
 				<div style={`--stagger-index: ${index + 2}`}>
 					<hr />
-					<h2><a href={`/blog/${section}/`} data-astro-prefetch>{sectionTitle(section)}</a></h2>
+					<h2><a href={`/blog/${section}/`} data-astro-prefetch="load">{sectionTitle(section)}</a></h2>
 					<ul>
 						{entriesBySection[section]?.slice(0, 3).map((entry) => (
-							<li><a href={`/blog/${entry.id}/`} data-astro-prefetch>{entry.data.title}</a></li>
+							<li><a href={`/blog/${entry.id}/`} data-astro-prefetch="load">{entry.data.title}</a></li>
 						))}
 					</ul>
 				</div>
