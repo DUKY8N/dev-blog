@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
 
 export const sections = {
 	notes: '새롭게 배운 개념과 내용을 정리하고 기록하는 공간입니다.',
@@ -16,3 +16,8 @@ export const getEntriesBySection = async () => {
 
 	return Object.groupBy(newestFirst, (entry) => entry.id.split('/')[0]);
 };
+
+export const listTags = (entries: CollectionEntry<'blog'>[]) =>
+	Object.entries(Object.groupBy(entries.flatMap((entry) => entry.data.tags), (tag) => tag))
+		.toSorted(([a, usesA = []], [b, usesB = []]) => usesB.length - usesA.length || a.localeCompare(b))
+		.map(([tag]) => tag);

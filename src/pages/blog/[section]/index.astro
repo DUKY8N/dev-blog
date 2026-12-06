@@ -1,7 +1,8 @@
 ---
 import BackLink from '../../../components/BackLink.astro';
+import TagField from '../../../components/TagField.astro';
 import PageLayout from '../../../layouts/PageLayout.astro';
-import { formatDate, getEntriesBySection, sections, sectionTitle } from '../../../utils/blog';
+import { formatDate, getEntriesBySection, listTags, sections, sectionTitle } from '../../../utils/blog';
 
 export async function getStaticPaths() {
 	const entriesBySection = await getEntriesBySection();
@@ -14,6 +15,7 @@ export async function getStaticPaths() {
 
 const { section, description, entries } = Astro.props;
 const title = sectionTitle(section);
+const tags = listTags(entries);
 ---
 
 <PageLayout title={title} description={description}>
@@ -29,6 +31,7 @@ const title = sectionTitle(section);
 			autocomplete="off"
 			aria-controls="section-entries"
 		/>
+		{tags.length > 0 && <TagField tags={tags} />}
 		<ul id="section-entries" class="stagger">
 			{entries.map((entry, index) => (
 				<li
@@ -47,7 +50,7 @@ const title = sectionTitle(section);
 </PageLayout>
 
 <script>
-	const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase('ko');
+	import { normalize, searchTerms } from '../../../utils/search';
 
 	document.addEventListener('astro:page-load', () => {
 		const input = document.querySelector<HTMLInputElement>('[data-section-search]');
@@ -56,7 +59,7 @@ const title = sectionTitle(section);
 		const entries = [...document.querySelectorAll<HTMLElement>('[data-search]')];
 
 		input.oninput = () => {
-			const terms = normalize(input.value).trim().split(/\s+/).filter(Boolean);
+			const terms = searchTerms(normalize(input.value));
 
 			for (const entry of entries) {
 				entry.hidden = !terms.every((term) => normalize(entry.dataset.search ?? '').includes(term));

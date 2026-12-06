@@ -1,0 +1,348 @@
+---
+const { tags } = Astro.props;
+---
+
+<div class="tag-field" data-tag-field inert>
+	<ul aria-label="태그">
+		{tags.map((tag) => (
+			<li>
+				<button type="button" data-tag={tag} aria-pressed="false">#{tag}</button>
+			</li>
+		))}
+	</ul>
+</div>
+
+<script>
+	import { forceSimulation, type SimulationNodeDatum } from 'd3-force';
+	import { normalize, searchTerms } from '../utils/search';
+	import { layoutCloud } from '../utils/tag-cloud';
+	import { clamp, keepApart, settleHome, spreadOut, type Tag } from '../utils/tag-forces';
+
+	const COOLING = 0.025;
+	const SETTLE_TICKS = 300;
+	const VELOCITY_DECAY = 0.16;
+	const DRAG_HEAT = 0.8;
+	const FLING = 0.7;
+	const FLING_WINDOW = 60;
+	const DRAG_THRESHOLD = 5;
+	const PRESS_SCALE = 1.12;
+	const PRESS_DURATION = 360;
+	const PRESS_EASING = 'cubic-bezier(0.25, 1, 0.5, 1)';
+
+	type Body = SimulationNodeDatum & Tag & { item: HTMLElement; button: HTMLButtonElement };
+
+	document.addEventListener('astro:page-load', () => {
+		const field = document.querySelector<HTMLElement>('[data-tag-field]');
+		const input = document.querySelector<HTMLInputElement>('[data-section-search]');
+		const stage = field?.querySelector('ul');
+		if (!field || !input || !stage) return;
+
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const pointer = { x: 0, y: 0 };
+		const size = { width: 0, height: 0 };
+		const inset = { x: 0, y: 0 };
+		const grab = { x: 0, y: 0, startX: 0, startY: 0, moved: false };
+		const fling = { x: 0, y: 0, time: 0 };
+
+		const bodies: Body[] = [...stage.querySelectorAll('li')].map((item) => {
+			const button = item.querySelector('button')!;
+			return { item, button, width: 0, height: 0, x: 0, y: 0, vx: 0, vy: 0, homeX: 0, homeY: 0 };
+		});
+
+		let held: Body | null = null;
+		let isOpen = false;
+		let margin = 0;
+
+		const tokenOf = (button: HTMLButtonElement) => normalize(`#${button.dataset.tag}`);
+
+		const bodyOf = (target: EventTarget | null) => {
+			const button = (target as Element | null)?.closest?.('button');
+			return bodies.find((body) => body.button === button) ?? null;
+		};
+
+		const limits = (body: Body) => ({
+			minX: inset.x + body.width / 2,
+			maxX: size.width - inset.x - body.width / 2,
+			minY: inset.y + body.height / 2,
+			maxY: size.height - inset.y - body.height / 2,
+		});
+
+		const draw = () => {
+			for (const body of bodies) {
+				body.item.style.transform = `translate3d(${body.x - body.width / 2}px, ${body.y - body.height / 2}px, 0)`;
+			}
+		};
+
+		const forces = { tags: bodies, held: () => held, limits };
+
+		const simulation = forceSimulation(bodies)
+			.velocityDecay(VELOCITY_DECAY)
+			.alphaDecay(COOLING)
+			.force('home', settleHome(forces))
+			.force('spread', spreadOut(forces))
+			.force('apart', keepApart(forces))
+			.on('tick', () => (field.isConnected ? draw() : simulation.stop()))
+			.stop();
+
+		const rest = (body: Body) => {
+			body.homeX = body.x;
+			body.homeY = body.y;
+			body.vx = body.vy = 0;
+		};
+
+		const measure = (width: number) => {
+			const box = getComputedStyle(stage);
+
+			for (const body of bodies) {
+				body.width = body.button.offsetWidth;
+				body.height = body.button.offsetHeight;
+			}
+
+			size.width = width;
+			inset.x = parseFloat(box.paddingLeft);
+			inset.y = parseFloat(box.paddingTop);
+			margin = parseFloat(box.marginTop) + parseFloat(box.marginBottom);
+		};
+
+		const scatter = () => {
+			const cloud = layoutCloud(bodies, size.width / 2 - inset.x, bodies.length * 7 + Math.round(size.width));
+			const offsetX = size.width / 2 - (cloud.left + cloud.right) / 2;
+			const offsetY = inset.y - cloud.top;
+
+			size.height = cloud.bottom - cloud.top + inset.y * 2;
+			stage.style.height = `${size.height}px`;
+
+			bodies.forEach((body, index) => {
+				body.x = cloud.points[index].x + offsetX;
+				body.y = cloud.points[index].y + offsetY;
+				rest(body);
+			});
+		};
+
+		const settle = () => {
+			simulation.alpha(1).tick(SETTLE_TICKS);
+			simulation.alpha(0);
+			bodies.forEach(rest);
+		};
+
+		const arrange = () => {
+			const width = field.clientWidth;
+			if (width === 0 || width === size.width) return;
+
+			measure(width);
+			scatter();
+			settle();
+		};
+
+		const reveal = () => {
+			field.toggleAttribute('data-open', isOpen);
+			field.style.height = isOpen ? `${size.height + margin}px` : '';
+			draw();
+		};
+
+		const syncOpen = () => {
+			const active = document.activeElement;
+			const open = input.value !== '' || active === input || field.contains(active);
+			if (open === isOpen) return;
+
+			isOpen = open;
+			field.inert = !open;
+			if (open) arrange();
+			reveal();
+		};
+
+		const syncPressed = () => {
+			const terms = searchTerms(normalize(input.value));
+
+			for (const { button } of bodies) {
+				button.ariaPressed = String(terms.includes(tokenOf(button)));
+			}
+		};
+
+		const toggleTag = (button: HTMLButtonElement) => {
+			const token = tokenOf(button);
+			const terms = searchTerms(input.value);
+			const others = terms.filter((term) => normalize(term) !== token);
+			const next = others.length < terms.length ? others : [...terms, token];
+
+			input.value = next.length > 0 ? `${next.join(' ')} ` : '';
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+
+			if (!reducedMotion) {
+				button.animate([{ transform: `scale(${PRESS_SCALE})` }, { transform: 'scale(1)' }], { duration: PRESS_DURATION, easing: PRESS_EASING });
+			}
+		};
+
+		const trackPointer = (event: PointerEvent) => {
+			const bounds = stage.getBoundingClientRect();
+			pointer.x = event.clientX - bounds.left;
+			pointer.y = event.clientY - bounds.top;
+		};
+
+		const carry = (body: Body, time: number) => {
+			const { minX, maxX, minY, maxY } = limits(body);
+			const nextX = clamp(pointer.x - grab.x, minX, maxX);
+			const nextY = clamp(pointer.y - grab.y, minY, maxY);
+
+			fling.x = nextX - (body.fx ?? nextX);
+			fling.y = nextY - (body.fy ?? nextY);
+			fling.time = time;
+			body.fx = nextX;
+			body.fy = nextY;
+		};
+
+		const release = (event: PointerEvent) => {
+			if (held && grab.moved) {
+				const thrown = event.timeStamp - fling.time < FLING_WINDOW;
+
+				held.vx = thrown ? fling.x * FLING : 0;
+				held.vy = thrown ? fling.y * FLING : 0;
+				held.fx = held.fy = null;
+				delete held.button.dataset.held;
+				simulation.alphaTarget(0);
+			}
+
+			held = null;
+		};
+
+		input.addEventListener('focus', syncOpen);
+		input.addEventListener('blur', () => setTimeout(syncOpen));
+		input.addEventListener('input', () => {
+			syncPressed();
+			syncOpen();
+		});
+		field.addEventListener('focusout', () => setTimeout(syncOpen));
+		field.addEventListener('mousedown', (event) => event.preventDefault());
+		new ResizeObserver(() => {
+			if (isOpen) {
+				arrange();
+				reveal();
+			}
+		}).observe(field);
+
+		stage.addEventListener('pointerdown', (event) => {
+			trackPointer(event);
+			held = bodyOf(event.target);
+			if (!held) return;
+
+			Object.assign(grab, { x: pointer.x - held.x, y: pointer.y - held.y, startX: pointer.x, startY: pointer.y, moved: false });
+		});
+
+		stage.addEventListener('pointermove', (event) => {
+			if (!held) return;
+			trackPointer(event);
+
+			if (!grab.moved) {
+				if (Math.hypot(pointer.x - grab.startX, pointer.y - grab.startY) < DRAG_THRESHOLD) return;
+
+				grab.moved = true;
+				held.button.dataset.held = '';
+				stage.setPointerCapture(event.pointerId);
+				simulation.alphaTarget(DRAG_HEAT).restart();
+			}
+
+			carry(held, event.timeStamp);
+		});
+
+		stage.addEventListener('pointerup', release);
+		stage.addEventListener('pointercancel', release);
+
+		stage.addEventListener('click', (event) => {
+			const body = bodyOf(event.target);
+			if (!body || grab.moved) return;
+			toggleTag(body.button);
+		});
+
+		syncPressed();
+		syncOpen();
+	});
+</script>
+
+<style>
+	.tag-field {
+		display: flow-root;
+		height: 0;
+		margin-inline: calc(-1 * var(--space-4));
+		overflow: clip;
+		opacity: 0;
+		transition:
+			height var(--reveal),
+			opacity var(--reveal);
+
+		--reveal: 280ms cubic-bezier(0.25, 1, 0.5, 1);
+	}
+
+	.tag-field[data-open] {
+		opacity: 1;
+
+		--reveal: 480ms cubic-bezier(0.25, 1, 0.5, 1);
+	}
+
+	ul {
+		position: relative;
+		margin: var(--space-12) 0 var(--space-4);
+		padding: var(--space-2) var(--space-4);
+		list-style: none;
+		touch-action: pan-y;
+		user-select: none;
+		-webkit-user-select: none;
+		scale: 0.92;
+		transition: scale var(--reveal);
+	}
+
+	.tag-field[data-open] ul {
+		scale: 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tag-field,
+		ul {
+			transition: none;
+		}
+	}
+
+	li {
+		position: absolute;
+		top: 0;
+		left: 0;
+		margin: 0;
+		padding: 0;
+	}
+
+	li:has([data-held]) {
+		z-index: 1;
+	}
+
+	button {
+		padding: 0;
+		border: 0;
+		font: inherit;
+		font-size: var(--font-size-small);
+		line-height: var(--line-height-heading);
+		display: block;
+		white-space: nowrap;
+		color: var(--color-muted);
+		background: none;
+		touch-action: none;
+		cursor: pointer;
+		transition:
+			scale 160ms ease-out,
+			color 160ms ease-out;
+	}
+
+	button[data-held] {
+		scale: 1.12;
+		cursor: grabbing;
+	}
+
+	@media (hover: hover) {
+		button:hover {
+			color: var(--color-body);
+			scale: 1.06;
+		}
+	}
+
+	button[aria-pressed="true"] {
+		color: var(--color-blue);
+	}
+</style>
