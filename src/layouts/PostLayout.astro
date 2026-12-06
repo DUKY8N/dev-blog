@@ -2,9 +2,10 @@
 import AskClaude from '../components/AskClaude.astro';
 import BackLink from '../components/BackLink.astro';
 import PageLayout from './PageLayout.astro';
+import { formatDate } from '../utils/blog';
 
 const { title, description, date, tags = [], backHref = '/' } = Astro.props;
-const formattedDate = date.toISOString().slice(0, 10);
+const formattedDate = formatDate(date);
 ---
 
 <PageLayout title={title} description={description}>

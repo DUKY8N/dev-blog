@@ -10,13 +10,12 @@ export async function getStaticPaths() {
 
 		return {
 			params: { section, slug },
-			props: { entry },
+			props: { entry, section },
 		};
 	});
 }
 
-const { entry } = Astro.props;
-const section = entry.id.split('/')[0];
+const { entry, section } = Astro.props;
 const { Content } = await render(entry);
 ---
 
