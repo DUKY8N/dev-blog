@@ -104,6 +104,17 @@ const sectionTitle = section[0].toUpperCase() + section.slice(1);
 		background: transparent;
 	}
 
+	/* The caret marks focus here; a full-width outline around one bare line is too loud. */
+	input:focus-visible {
+		outline: none;
+		color: var(--color-body);
+		caret-color: var(--color-focus);
+	}
+
+	input:focus-visible::placeholder {
+		color: var(--color-overlay-0);
+	}
+
 	input::-webkit-search-cancel-button {
 		display: none;
 	}
