@@ -8,7 +8,9 @@ export const sections = {
 
 export const sectionTitle = (section: string) => section[0].toUpperCase() + section.slice(1);
 
-export const formatDate = (date: Date) => date.toISOString().slice(0, 10);
+const seoulDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' });
+
+export const formatDate = (date: Date) => seoulDate.format(date);
 
 export const getEntriesBySection = async () => {
 	const entries = await getCollection('blog');
