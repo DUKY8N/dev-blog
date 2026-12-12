@@ -18,3 +18,5 @@ export const toggleTerm = (value: string, token: string) => {
 
 	return next.length > 0 ? `${next.join(' ')} ` : '';
 };
+
+export const completeTypedWord = (value: string, token: string) => `${value.replace(/\S+$/, '')}${token} `;

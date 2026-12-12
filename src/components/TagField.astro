@@ -14,7 +14,7 @@ const { tags } = Astro.props;
 </div>
 
 <script>
-	import { matchesEvery, normalize, searchTerms, tagToken, toggleTerm, wordBeingTyped } from '../utils/search';
+	import { completeTypedWord, matchesEvery, normalize, searchTerms, tagToken, toggleTerm, wordBeingTyped } from '../utils/search';
 
 	const LINE_LIMIT = 2;
 	const COLLAPSE_LABEL = '접기';
@@ -109,8 +109,11 @@ const { tags } = Astro.props;
 			field.toggleAttribute('data-open', open);
 		};
 
-		const toggleTag = (name: string) => {
-			input.value = toggleTerm(input.value, tagToken(name));
+		const toggleTag = (tag: (typeof tags)[number]) => {
+			const token = tagToken(tag.name);
+			const completes = tag.relevance === RELEVANCE.spelled;
+
+			input.value = completes ? completeTypedWord(input.value, token) : toggleTerm(input.value, token);
 			input.dispatchEvent(new Event('input', { bubbles: true }));
 		};
 
@@ -130,8 +133,9 @@ const { tags } = Astro.props;
 		field.addEventListener('mousedown', (event) => event.preventDefault());
 		field.addEventListener('click', (event) => {
 			const button = (event.target as Element).closest('button');
+			const tag = tags.find((candidate) => candidate.button === button);
 
-			if (button?.dataset.tag) toggleTag(button.dataset.tag);
+			if (tag) toggleTag(tag);
 			else if (button) toggleExpanded();
 		});
 
