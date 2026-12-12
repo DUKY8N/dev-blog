@@ -37,6 +37,7 @@ const tags = listTags(entries);
 				<li
 					style={`--stagger-index: ${index}`}
 					data-search={[entry.data.title, ...entry.data.tags.map((tag) => `#${tag}`)].join(' ')}
+					data-tags={entry.data.tags.join(' ')}
 				>
 					<a href={`/blog/${entry.id}/`} data-astro-prefetch>{entry.data.title}</a>{' '}
 					<span class="date">{formatDate(entry.data.date)}</span>
@@ -50,7 +51,7 @@ const tags = listTags(entries);
 </PageLayout>
 
 <script>
-	import { normalize, searchTerms } from '../../../utils/search';
+	import { matchesEvery, normalize, searchTerms } from '../../../utils/search';
 
 	document.addEventListener('astro:page-load', () => {
 		const input = document.querySelector<HTMLInputElement>('[data-section-search]');
@@ -62,7 +63,7 @@ const tags = listTags(entries);
 			const terms = searchTerms(normalize(input.value));
 
 			for (const entry of entries) {
-				entry.hidden = !terms.every((term) => normalize(entry.dataset.search ?? '').includes(term));
+				entry.hidden = !matchesEvery(entry.dataset.search ?? '', terms);
 			}
 		};
 	});
