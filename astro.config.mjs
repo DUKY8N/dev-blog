@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
+import sitemap from '@astrojs/sitemap';
 import { pele } from 'astro-pele';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
@@ -8,7 +9,7 @@ import remarkMath from 'remark-math';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://duky8n.com',
-  integrations: [pele()],
+  integrations: [pele(), sitemap()],
   prefetch: true,
   fonts: [
     {
