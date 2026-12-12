@@ -1,0 +1,38 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+---
+
+<PageLayout title="404" description="페이지를 찾을 수 없습니다">
+	<div class="not-found">
+		<article>
+			<h1>404</h1>
+			<p>페이지를 찾을 수 없습니다</p>
+			<p><a href="/" data-astro-prefetch>홈으로 돌아가기</a></p>
+		</article>
+	</div>
+</PageLayout>
+
+<style>
+	.not-found {
+		min-height: 100svh;
+		display: grid;
+		place-content: center;
+		text-align: center;
+	}
+
+	article {
+		margin-block: 0;
+	}
+
+	h1 {
+		margin-block: 0 var(--space-2);
+	}
+
+	p {
+		margin-block: 0;
+	}
+
+	p + p {
+		margin-block-start: var(--space-5);
+	}
+</style>
