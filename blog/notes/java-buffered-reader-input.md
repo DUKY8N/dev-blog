@@ -1,6 +1,6 @@
 ---
 title: "Java BufferedReader로 빠르게 입력받기"
-description: "BufferedReader와 StringTokenizer를 사용해 알고리즘 문제의 입력을 효율적으로 읽고 자료형으로 변환하는 방법."
+description: "BufferedReader로 한 줄을 읽고 StringTokenizer로 값을 나눠 필요한 자료형으로 변환한다."
 date: "2026-08-12T21:00:00+09:00"
 tags: [algorithm, java]
 ---
@@ -10,13 +10,6 @@ tags: [algorithm, java]
 ---
 
 ## 전체 입력 처리 흐름
-
-입력 처리에는 다음 클래스가 사용된다.
-
-1. `System.in`
-1. `InputStreamReader`
-1. `BufferedReader`
-1. `StringTokenizer`
 
 ```text
 System.in으로 표준 입력을 바이트 단위로 받기
@@ -30,18 +23,9 @@ BufferedReader의 readLine()으로 한 줄을 문자열로 읽기
 필요한 자료형으로 변환
 ```
 
-
-각각 어떤 역할을 하는지 자세히 살펴보자.
-
----
-
 ## 1. System.in: 입력의 시작점
 
-```java
-System.in
-```
-
-`System.in`은 키보드로 들어오는 입력 스트림이다. 입력을 바로 문자열처럼 다루기에는 불편하므로 문자 단위로 읽을 수 있게 감싸는 과정이 필요하다.
+`System.in`은 표준 입력을 바이트 단위로 읽는 스트림이다. 키보드뿐 아니라 파일이나 다른 프로그램의 출력도 입력이 될 수 있다.
 
 ## 2. InputStreamReader: 바이트를 문자로 변환
 
