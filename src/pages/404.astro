@@ -3,6 +3,7 @@ import PageLayout from '../layouts/PageLayout.astro';
 ---
 
 <PageLayout title="404" description="페이지를 찾을 수 없습니다">
+	<dither-background aria-hidden="true"></dither-background>
 	<div class="not-found">
 		<article>
 			<h1>404</h1>
@@ -12,8 +13,64 @@ import PageLayout from '../layouts/PageLayout.astro';
 	</div>
 </PageLayout>
 
+<script>
+	import { ShaderMount, ditheringFragmentShader, DitheringShapes, DitheringTypes } from '@paper-design/shaders';
+
+	customElements.define('dither-background', class extends HTMLElement {
+		shader?: ShaderMount;
+		motion = matchMedia('(prefers-reduced-motion: reduce)');
+		updateSpeed = () => this.shader?.setSpeed(this.motion.matches ? 0 : 0.7);
+
+		connectedCallback() {
+			const styles = getComputedStyle(this);
+			const ctx = document.createElement('canvas').getContext('2d')!;
+			function color(token: string) {
+				ctx.fillStyle = styles.getPropertyValue(token).trim();
+				ctx.fillRect(0, 0, 1, 1);
+				const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+				return [r / 255, g / 255, b / 255, 1];
+			}
+
+			this.shader = new ShaderMount(this, ditheringFragmentShader, {
+				u_colorBack: color('--color-bg'),
+				u_colorFront: color('--color-surface-0'),
+				u_shape: DitheringShapes.simplex,
+				u_type: DitheringTypes.random,
+				u_pxSize: 1,
+				u_scale: 0.55,
+				u_fit: 0,
+				u_rotation: 0,
+				u_originX: 0.5,
+				u_originY: 0.5,
+				u_offsetX: 0,
+				u_offsetY: 0,
+				u_worldWidth: 0,
+				u_worldHeight: 0,
+			});
+			this.updateSpeed();
+			this.motion.addEventListener('change', this.updateSpeed);
+		}
+
+		disconnectedCallback() {
+			this.motion.removeEventListener('change', this.updateSpeed);
+			this.shader?.dispose();
+		}
+	});
+</script>
+
 <style>
+	:global(html:has(dither-background)) {
+		scrollbar-gutter: auto;
+	}
+
+	dither-background {
+		position: fixed;
+		inset: 0;
+		pointer-events: none;
+	}
+
 	.not-found {
+		position: relative;
 		min-height: 100svh;
 		display: grid;
 		place-content: center;
