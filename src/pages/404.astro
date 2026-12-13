@@ -67,6 +67,15 @@ import PageLayout from '../layouts/PageLayout.astro';
 		position: fixed;
 		inset: 0;
 		pointer-events: none;
+		mask-image: linear-gradient(
+			to bottom,
+			transparent,
+			black var(--edge-fade-size),
+			black calc(100% - var(--edge-fade-size)),
+			transparent
+		);
+
+		--edge-fade-size: var(--space-20);
 	}
 
 	.not-found {
